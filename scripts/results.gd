@@ -1,12 +1,8 @@
 extends Control
-## Post-match flow: podium -> stats / XP screen -> continue or rematch.
-
 const BG := Color("1d2b4f")
 const BLUE := Color("2b45e8")
 const GREY := Color("6b7490")
-
 var r: Dictionary
-
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	r = Game.last_result
@@ -14,17 +10,14 @@ func _ready() -> void:
 		get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
 		return
 	_show_podium()
-
 func _clear() -> void:
 	for c in get_children():
 		c.queue_free()
-
 func _bg() -> void:
 	var bg := ColorRect.new()
 	bg.color = BG
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
-
 func _label(t: String, size: int, col := Color.WHITE, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
 	var l := Label.new()
 	l.text = t
@@ -32,7 +25,6 @@ func _label(t: String, size: int, col := Color.WHITE, align := HORIZONTAL_ALIGNM
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", col)
 	return l
-
 func _btn(t: String, primary: bool) -> Button:
 	var b := Button.new()
 	b.text = t
@@ -46,8 +38,6 @@ func _btn(t: String, primary: bool) -> Button:
 	b.add_theme_stylebox_override("hover", sb)
 	b.add_theme_stylebox_override("pressed", sb)
 	return b
-
-# ---------------------------------------------------------------- podium
 func _show_podium() -> void:
 	_clear()
 	_bg()
@@ -60,12 +50,10 @@ func _show_podium() -> void:
 	sub.position = Vector2(0, 92)
 	sub.size = Vector2(s.x, 20)
 	add_child(sub)
-
 	var ranks: Array = r["ranks"]
 	var col_w := 170.0
 	var gap := 12.0
 	var heights := [200.0, 150.0, 110.0, 80.0]
-	# classic order: 2nd, 1st, 3rd
 	var order: Array = []
 	if ranks.size() >= 3:
 		order = [1, 0, 2]
@@ -97,13 +85,10 @@ func _show_podium() -> void:
 		kl.position = Vector2(x - 10, base_y - h - 30)
 		kl.size = Vector2(col_w + 20, 18)
 		add_child(kl)
-
 	var cont := _btn("CONTINUE", true)
 	cont.position = Vector2(s.x - 210, 20)
 	cont.pressed.connect(_show_stats)
 	add_child(cont)
-
-# ---------------------------------------------------------------- stats / xp
 func _show_stats() -> void:
 	_clear()
 	_bg()
@@ -111,14 +96,11 @@ func _show_stats() -> void:
 	var title := _label("VICTORY" if r["victory"] else "DEFEAT", 56, Color.WHITE)
 	title.position = Vector2(60, 30)
 	add_child(title)
-
 	var suffix: String = ["ST", "ND", "RD", "TH"][mini(int(r["place"]) - 1, 3)]
 	var badge := _label("%d%s  OF %d" % [r["place"], suffix, r["total"]], 22, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 	badge.position = Vector2(s.x - 220, 36)
 	badge.size = Vector2(160, 36)
 	add_child(badge)
-
-	# weapon panel
 	var panel := ColorRect.new()
 	panel.color = BLUE
 	panel.position = Vector2(0, 140)
@@ -132,8 +114,6 @@ func _show_stats() -> void:
 	stats.position = Vector2(0, 280)
 	stats.size = Vector2(s.x * 0.5, 30)
 	add_child(stats)
-
-	# xp
 	var rx := s.x * 0.55
 	var xp_l := _label("+%d XP" % r["xp_gain"], 44, Color.WHITE)
 	xp_l.position = Vector2(rx, 150)
@@ -154,12 +134,13 @@ func _show_stats() -> void:
 		var up := _label("LEVEL UP!", 22, Color("ffc233"))
 		up.position = Vector2(rx, 280)
 		add_child(up)
-
 	var rematch := _btn("RUN IT BACK", false)
 	rematch.position = Vector2(s.x - 420, s.y - 84)
-	rematch.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/match.tscn"))
+	rematch.pressed.connect(func (): get_tree().change_scene_to_file("res://scenes/match.tscn"))
 	add_child(rematch)
 	var cont := _btn("CONTINUE", true)
 	cont.position = Vector2(s.x - 215, s.y - 84)
-	cont.pressed.connect(func(): get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))
+	cont.pressed.connect(func ():
+		(load("res://scripts/net_session.gd") as GDScript).close_link(get_tree())
+		get_tree().change_scene_to_file("res://scenes/main_menu.tscn"))
 	add_child(cont)
