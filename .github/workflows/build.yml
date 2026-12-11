@@ -1,0 +1,97 @@
+name: Build Pocket Arena
+
+# Builds an Android APK (phones) plus Windows and Linux builds (PC).
+# Runs on every push, or by hand: Actions tab -> "Build Pocket Arena" -> Run workflow.
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: "4.4.1"
+
+jobs:
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.4.1
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up export templates
+        run: |
+          mkdir -v -p ~/.local/share/godot/export_templates/
+          mv /root/.local/share/godot/export_templates/${GODOT_VERSION}.stable ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable || true
+
+      - name: Point Godot at the Android SDK and Java
+        run: |
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/lib/android-sdk}}"
+          JAVA="${JAVA_HOME:-$(dirname "$(dirname "$(readlink -f "$(which javac)")")")}"
+          echo "Android SDK: $SDK"
+          echo "Java: $JAVA"
+          mkdir -p ~/.config/godot
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' "$SDK" "$JAVA" > ~/.config/godot/editor_settings-4.tres
+          cp ~/.config/godot/editor_settings-4.tres ~/.config/godot/editor_settings-4.4.tres
+
+      - name: Import assets
+        run: godot --headless --verbose --import || true
+
+      - name: Export release APK
+        env:
+          GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ github.workspace }}/android/pocketarena.keystore
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: pocketarena
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: pocketarena
+        run: |
+          mkdir -p build/android
+          godot --headless --verbose --export-release "Android" build/android/PocketArena.apk
+          ls -la build/android
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PocketArena-android-apk
+          path: build/android/PocketArena.apk
+
+  windows:
+    name: Windows
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.4.1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up export templates
+        run: |
+          mkdir -v -p ~/.local/share/godot/export_templates/
+          mv /root/.local/share/godot/export_templates/${GODOT_VERSION}.stable ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable || true
+      - name: Import assets
+        run: godot --headless --verbose --import || true
+      - name: Export
+        run: |
+          mkdir -p build/windows
+          godot --headless --verbose --export-release "Windows Desktop" build/windows/PocketArena.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PocketArena-windows
+          path: build/windows
+
+  linux:
+    name: Linux
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.4.1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up export templates
+        run: |
+          mkdir -v -p ~/.local/share/godot/export_templates/
+          mv /root/.local/share/godot/export_templates/${GODOT_VERSION}.stable ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable || true
+      - name: Import assets
+        run: godot --headless --verbose --import || true
+      - name: Export
+        run: |
+          mkdir -p build/linux
+          godot --headless --verbose --export-release "Linux" build/linux/PocketArena.x86_64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PocketArena-linux
+          path: build/linux
