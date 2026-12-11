@@ -44,7 +44,7 @@ var _mode := MODE_LOBBY
 var net: Node
 var remote: Node3D
 var overlay: CanvasLayer
-var _net_cls: GDScript
+var _net_cls
 var _walls: Array[StaticBody3D] = []
 var _my_name := PLAYER_NAME
 var _mp_live := false
@@ -53,6 +53,8 @@ var _mp_count := 0.0
 var _mp_last_cd := 0
 var _mp_ammo_t := MP_AMMO_EVERY
 var _keep_net := false
+var _dbg: Label
+var _dbg_t := 0.0
 func _ready() -> void:
 	randomize()
 	_net_cls = load(NET_SCRIPT) as GDScript
@@ -87,6 +89,7 @@ func _ready() -> void:
 		camera_bg.failed.connect(_on_camera_failed)
 		camera_bg.start()
 	_setup_net()
+	_make_debug()
 	hud.reset_input()
 	player.set_process(false)
 	if _net_cls.link_up(get_tree()):
@@ -393,7 +396,35 @@ func _on_camera_failed(reason: String) -> void:
 	if player:
 		player.base_fov = 75.0
 	hud.show_hint("%s - using virtual arena" % reason, 3.5)
+func _make_debug() -> void:
+	var cl := CanvasLayer.new()
+	cl.layer = 130
+	add_child(cl)
+	_dbg = Label.new()
+	_dbg.position = Vector2(12.0, 190.0)
+	_dbg.add_theme_font_size_override("font_size", 15)
+	_dbg.add_theme_color_override("font_color", Color(1.0, 1.0, 0.2))
+	_dbg.add_theme_color_override("font_outline_color", Color.BLACK)
+	_dbg.add_theme_constant_override("outline_size", 4)
+	cl.add_child(_dbg)
+func _update_debug(delta: float) -> void:
+	_dbg_t -= delta
+	if _dbg_t > 0.0:
+		return
+	_dbg_t = 0.5
+	var t := "AR mode: %s   camera_bg: %s\n" % [str(_ar_mode), str(camera_bg != null)]
+	t += "permissions: %s\n" % str(OS.get_granted_permissions())
+	var feeds := CameraServer.feeds()
+	t += "camera feeds: %d  monitoring: %s\n" % [feeds.size(), str(CameraServer.monitoring_feeds)]
+	for f in feeds:
+		t += "  %s pos=%d active=%s formats=%d\n" % [f.get_name(), f.get_position(), str(f.feed_is_active), f.get_formats().size()]
+	if camera_bg != null:
+		t += "camera_bg layer=%d children:" % camera_bg.layer
+		for c in camera_bg.get_children():
+			t += " %s" % c.get_class()
+	_dbg.text = t
 func _process(delta: float) -> void:
+	_update_debug(delta)
 	if _ended:
 		_update_fx(delta)
 		return

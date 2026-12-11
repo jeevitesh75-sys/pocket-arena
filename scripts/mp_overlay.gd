@@ -308,5 +308,6 @@ func _draw_tags() -> void:
 		var x := 30.0 if d > 0.0 else vs.x - 30.0
 		var y := vs.y * 0.5
 		_tags.draw_colored_polygon(PackedVector2Array([Vector2(x + s * 16.0, y), Vector2(x - s * 10.0, y - 18.0), Vector2(x - s * 10.0, y + 18.0)]), col)
-		_tags.draw_string_outline(f, Vector2(x - 60.0, y + 40.0), nm, HORIZONTAL_ALIGNMENT_CENTER, 120.0, 14, 4, Color(0, 0, 0, 0.85))
-		_tags.draw_string(f, Vector2(x - 60.0, y + 40.0), nm, HORIZONTAL_ALIGNMENT_CENTER, 120.0, 14, col)
+		var tx := clampf(x - 60.0, 4.0, vs.x - 124.0)
+		_tags.draw_string_outline(f, Vector2(tx, y + 40.0), nm, HORIZONTAL_ALIGNMENT_CENTER, 120.0, 14, 4, Color(0, 0, 0, 0.85))
+		_tags.draw_string(f, Vector2(tx, y + 40.0), nm, HORIZONTAL_ALIGNMENT_CENTER, 120.0, 14, col)
