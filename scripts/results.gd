@@ -112,7 +112,7 @@ func _show_stats() -> void:
 	title.position = Vector2(60, 30)
 	add_child(title)
 
-	var suffix := ["ST", "ND", "RD", "TH"][mini(int(r["place"]) - 1, 3)]
+	var suffix: String = ["ST", "ND", "RD", "TH"][mini(int(r["place"]) - 1, 3)]
 	var badge := _label("%d%s  OF %d" % [r["place"], suffix, r["total"]], 22, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 	badge.position = Vector2(s.x - 220, 36)
 	badge.size = Vector2(160, 36)

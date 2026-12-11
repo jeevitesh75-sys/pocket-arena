@@ -70,7 +70,7 @@ func _ready() -> void:
 	hud.set_health(100.0)
 
 	for i in BOT_COUNT:
-		var b := (load("res://scripts/bot.gd") as GDScript).new()
+		var b = (load("res://scripts/bot.gd") as GDScript).new()
 		b.fighter_name = BOT_NAMES[i]
 		b.body_color = BOT_COLORS[i]
 		b.arena_half = ARENA_HALF
@@ -304,7 +304,7 @@ func _end_match() -> void:
 		if list[i]["you"]:
 			place = i + 1
 	var victory := place == 1
-	var xp_gain := 15 + player.kills * 12 + (40 if victory else 0)
+	var xp_gain: int = 15 + player.kills * 12 + (40 if victory else 0)
 	var acc := 0
 	if player.shots > 0:
 		acc = int(round(100.0 * float(player.hits) / float(player.shots)))
